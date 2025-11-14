@@ -13,7 +13,7 @@ export default function Home() {
               <Gift className="h-20 w-20 text-red-600" />
             </div>
             <h1 className="text-5xl font-bold text-balance text-red-900">
-              Amigo Secreto
+              Amigo Secreto Famila Hurtarte Saenz Angulo Avila
             </h1>
             <p className="text-xl text-red-700 text-pretty">
               Organiza tu intercambio de regalos de forma fácil y divertida
