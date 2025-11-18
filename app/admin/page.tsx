@@ -192,6 +192,37 @@ export default function AdminPage() {
     alert("¡Sorteo generado exitosamente! Todos los participantes ya pueden revelar su amigo secreto.");
   };
 
+  const handleCleanupData = async () => {
+    if (!confirm("⚠️ ADVERTENCIA: Esto eliminará TODOS los participantes y regalos registrados. ¿Estás seguro?")) {
+      return;
+    }
+
+    if (!confirm("Esta acción NO se puede deshacer. ¿Realmente deseas continuar?")) {
+      return;
+    }
+
+    setLoading(true);
+    
+    // Delete all gifts first (foreign key dependency)
+    await supabase.from("gifts").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+    
+    // Delete all participants
+    await supabase.from("participants").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+    
+    // Reset event settings
+    if (event) {
+      await supabase
+        .from("events")
+        .update({ draw_completed: false })
+        .eq("id", event.id);
+    }
+
+    // Reload data
+    await loadData();
+    setLoading(false);
+    alert("Base de datos limpiada exitosamente");
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-rose-50 via-red-50 to-amber-50 flex items-center justify-center p-4">
@@ -386,6 +417,32 @@ export default function AdminPage() {
             </AlertDescription>
           </Alert>
         )}
+
+        <Card className="border-red-200 bg-red-50">
+          <CardHeader>
+            <CardTitle className="text-red-900">Zona Peligrosa</CardTitle>
+            <CardDescription>
+              Usa esto solo si necesitas empezar desde cero
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={handleCleanupData} 
+              disabled={loading}
+              variant="destructive"
+              className="w-full"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Limpiando...
+                </>
+              ) : (
+                "Limpiar Todos los Datos"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
