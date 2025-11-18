@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Lock, Users, Shuffle, ArrowLeft } from 'lucide-react';
+import { Loader2, Lock, Users, Shuffle, ArrowLeft, Trash2 } from 'lucide-react';
 import Link from "next/link";
 import { InstructionsCard } from "@/components/instructions-card";
 
@@ -223,6 +223,36 @@ export default function AdminPage() {
     alert("Base de datos limpiada exitosamente");
   };
 
+  const handleDeleteParticipant = async (participantId: string, participantName: string) => {
+    if (!confirm(`¿Estás seguro de eliminar a ${participantName}? Esto también eliminará sus regalos.`)) {
+      return;
+    }
+
+    setLoading(true);
+    
+    // Delete gifts first (foreign key dependency)
+    await supabase
+      .from("gifts")
+      .delete()
+      .eq("participant_id", participantId);
+    
+    // Delete participant
+    const { error } = await supabase
+      .from("participants")
+      .delete()
+      .eq("id", participantId);
+
+    if (!error) {
+      // Update local state
+      setParticipants(participants.filter(p => p.id !== participantId));
+      alert(`${participantName} ha sido eliminado exitosamente`);
+    } else {
+      alert("Error al eliminar el participante");
+    }
+    
+    setLoading(false);
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-rose-50 via-red-50 to-amber-50 flex items-center justify-center p-4">
@@ -347,13 +377,24 @@ export default function AdminPage() {
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <h3 className="text-lg font-semibold">{participant.name}</h3>
-                          {participant.personal_password ? (
-                            <Badge variant="secondary">
-                              Contraseña: {participant.personal_password}
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline">Sin contraseña</Badge>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {participant.personal_password ? (
+                              <Badge variant="secondary">
+                                Contraseña: {participant.personal_password}
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline">Sin contraseña</Badge>
+                            )}
+                            <Button
+                              onClick={() => handleDeleteParticipant(participant.id, participant.name)}
+                              disabled={loading}
+                              variant="ghost"
+                              size="icon"
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
 
                         <div className="space-y-2">
